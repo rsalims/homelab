@@ -42,12 +42,12 @@ I installed Windows Server 2025, promoted DC01 to a domain controller for `lab.l
 
 ### Joining CLIENT01 to the domain
 
-My first attempt to join the domain failed with a rename error. I renamed the computer with PowerShell first, then joined it, and checked the result with `Get-ADComputer` and `systeminfo`.
+I tried to join the domain and rename the computer in one `Add-Computer` command. The join worked, but the rename failed with "The directory service is busy". I renamed the computer afterwards with `Rename-Computer` and checked the result with `Get-ADComputer` and `systeminfo`.
 [10-1](1-Windows-AD/10-1-join-rename-error.png) · [10-2](1-Windows-AD/10-2-rename-computer-command.png) · [10-5](1-Windows-AD/10-5-get-adcomputer-client01.png) · [04-1](1-Windows-AD/04-1-client01-domain-joined.png)
 
 ### Organisational units
 
-I made a `LAB` OU with sub-OUs for Users, Groups, Computers and Disabled Users, and moved CLIENT01 into it.
+I made a `LAB` OU with sub-OUs for Users, Groups and Computers, and moved CLIENT01 into Computers. I added a Disabled Users OU later, for offboarding ([13-16](1-Windows-AD/13-16-aduc-disabled-users-ou.png)).
 
 ![OU structure in ADUC](1-Windows-AD/11-2-aduc-lab-ou-structure.png)
 
@@ -125,7 +125,7 @@ I installed Zabbix from the official repository: the server with MySQL, the Apac
 ### Monitoring DC01
 
 On DC01 I installed Zabbix Agent 2, the same 7.0.33 version as the server. I opened port 10050 in the Windows firewall only for the Zabbix server's IP and tested the port from Ubuntu with `nc`. With the *Windows by Zabbix agent* template linked, Zabbix found the domain controller's services by itself (NTDS, Kdc, Netlogon, DNS, DHCPServer).
-[25a](3-Zabbix/25a-dc01-firewall-and-service.png) · [25b](3-Zabbix/25b-port-10050-test.png) · [27](3-Zabbix/27-dc01-latest-data.png)
+[25a](3-Zabbix/25a-dc01-firewall-and-service.png) · [25b](3-Zabbix/25b-port-10050-test.png) · [26b discovered services](3-Zabbix/26b-dc01-discovered-items.png) · [27 latest data](3-Zabbix/27-dc01-latest-data.png)
 
 ![Both hosts available](3-Zabbix/26e-hosts-both-green.png)
 
@@ -162,7 +162,7 @@ The first alert that came in was a real one: Zabbix reported that the number of 
 | Zabbix server ignored `DBPassword` | The line still started with `#`, so it was a comment | `grep '^DB'` lists only active lines, and the password line was missing ([21a](3-Zabbix/21a-dbpassword-fixed.png)) |
 | Web setup: "Access denied for user zabbix" | Typo in the password field (14 characters instead of 13) | The server connected with the same password, so the mistake had to be in the form ([22b](3-Zabbix/22b-db-connection-typo-error.png)) |
 | Two Windows services reported as down | On-demand services that stop when finished | Checked with `Get-Service`, then excluded them in Zabbix |
-| CLIENT01 domain join failed | The computer had to be renamed first | Renamed it with PowerShell, then joined |
+| CLIENT01 joined the domain but kept its old name | The rename part of `Add-Computer` failed: "The directory service is busy" | The error said the join had succeeded and only the rename failed, so I ran `Rename-Computer` separately ([10-1](1-Windows-AD/10-1-join-rename-error.png), [10-2](1-Windows-AD/10-2-rename-computer-command.png)) |
 | Settings would not open on CLIENT01 for a domain user | My own GPO blocks Control Panel and PC Settings | Expected behaviour. I used `systeminfo` from the command line instead |
 
 ## Skills practised
