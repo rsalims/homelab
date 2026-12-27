@@ -60,14 +60,14 @@ To create several users at once, I wrote a PowerShell loop that reads a CSV file
 
 ![Bulk user import script](1-Windows-AD/15-2-bulk-user-import-script.png)
 
-I typed every password with `Read-Host -AsSecureString`, so passwords never show in plain text on screen or in the command history.
+In PowerShell, I typed the passwords with `Read-Host -AsSecureString`, so they don't show in plain text on screen or in the command history.
 
 ### Everyday helpdesk tasks
 
 - Password reset in ADUC and with PowerShell, with "must change at next logon" ([13-03](1-Windows-AD/13-03-reset-password-dialog-aduc.png), [13-04](1-Windows-AD/13-04-reset-password-powershell.png))
 - Account lockout: I set a lockout policy, locked an account by entering wrong passwords, then found and unlocked it ([13-09](1-Windows-AD/13-09-lockout-policy-after.png), [13-12](1-Windows-AD/13-12-aduc-account-locked-out.png), [13-13](1-Windows-AD/13-13-locked-search-and-unlock.png))
 - Offboarding: I disabled a leaving user's account, added a dated description, removed it from its groups and moved it to the Disabled Users OU, then checked that the login is refused ([13-14](1-Windows-AD/13-14-offboarding-disable-powershell.png), [13-17](1-Windows-AD/13-17-account-disabled-message.png))
-- Checkpoints of both VMs before risky changes ([13-18](1-Windows-AD/13-18-checkpoints-client01.png))
+- Checkpoints of both VMs before risky changes ([13-18](1-Windows-AD/13-18-checkpoints-client01.png), [13-19](1-Windows-AD/13-19-checkpoints-dc01.png))
 
 ### Group Policy
 
@@ -97,7 +97,7 @@ I installed OpenSSH during setup and checked the server's host key fingerprint o
 
 Updates: `apt update`, `apt upgrade`, and a check of `/var/run/reboot-required` ([13](2-Ubuntu/13-apt-upgrade-no-reboot.png)).
 
-I created users with `adduser` and a group with `groupadd`, and added a member with `usermod -aG`. A user outside the sudo group gets refused, and Linux logs the attempt ([14b](2-Ubuntu/14b-groups-sudo-denied.png)).
+I created users with `adduser` and a group with `groupadd`, and added a member with `usermod -aG`. A user outside the sudo group gets refused, and Linux logs the attempt ([14b](2-Ubuntu/14b-groups-sudo-denied.png), [18a](2-Ubuntu/18a-journalctl-errors-since-boot.png)).
 
 For a shared team folder, `/srv/support` is owned by `root:itsupport` with mode `770`. A group member can write there and a non-member gets "Permission denied". I then set the setgid bit (`2770`), so new files in the folder automatically belong to the team group and colleagues can edit each other's files.
 
@@ -114,7 +114,7 @@ With `journalctl` I used `-u <service>`, `-p err -b`, `--since`/`--until`, and `
 
 ## Part 3: Zabbix 7.0 LTS monitoring
 
-Zabbix 8.0 came out a few days before I started. I went with 7.0 LTS, which has full support until 2029, because I would not put a brand-new .0 release into production first.
+Zabbix 8.0 came out a few days before I started. I went with 7.0 LTS, which has full support until June 2027 and limited support until June 2029, because I would not put a brand-new .0 release into production first.
 
 ### Installation
 
@@ -131,7 +131,7 @@ On DC01 I installed Zabbix Agent 2, the same 7.0.33 version as the server. I ope
 
 ### Tuning false alarms
 
-Right after I added DC01, Zabbix reported two Windows services as stopped. I checked them on the server: both start on demand and stop again when they are done. I excluded them with a host-level macro (`{$SERVICE.NAME.NOT_MATCHES}`), so the dashboard only shows real problems.
+Right after I added DC01, Zabbix reported two Windows services as stopped. I checked them on the server: both start when needed and stop again when idle, even though their start type is Automatic. I excluded them with a host-level macro (`{$SERVICE.NAME.NOT_MATCHES}`), so the dashboard only shows real problems.
 [28a](3-Zabbix/28a-dc01-two-problems.png) · [29a](3-Zabbix/29a-services-stopped-by-design.png) · [29c](3-Zabbix/29c-macro-exclude-list-edited.png) · [30](3-Zabbix/30-no-problems-after-tuning.png)
 
 ### Outage tests
@@ -161,7 +161,7 @@ The first alert that came in was a real one: Zabbix reported that the number of 
 | Zabbix schema import: "No such file or directory" | The SQL file was in a different path than in the guide | I located it with `find` before importing ([20a](2-Ubuntu/20a-sql-path-not-found.png)) |
 | Zabbix server ignored `DBPassword` | The line still started with `#`, so it was a comment | `grep '^DB'` lists only active lines, and the password line was missing ([21a](3-Zabbix/21a-dbpassword-fixed.png)) |
 | Web setup: "Access denied for user zabbix" | Typo in the password field (14 characters instead of 13) | The server connected with the same password, so the mistake had to be in the form ([22b](3-Zabbix/22b-db-connection-typo-error.png)) |
-| Two Windows services reported as down | On-demand services that stop when finished | Checked with `Get-Service`, then excluded them in Zabbix |
+| Two Windows services reported as down | Both services start when needed and stop when idle | Checked with `Get-Service`, then excluded them in Zabbix |
 | CLIENT01 joined the domain but kept its old name | The rename part of `Add-Computer` failed: "The directory service is busy" | The error said the join had succeeded and only the rename failed, so I ran `Rename-Computer` separately ([10-1](1-Windows-AD/10-1-join-rename-error.png), [10-2](1-Windows-AD/10-2-rename-computer-command.png)) |
 | Settings would not open on CLIENT01 for a domain user | My own GPO blocks Control Panel and PC Settings | Expected behaviour. I used `systeminfo` from the command line instead |
 
