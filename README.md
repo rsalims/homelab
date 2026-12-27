@@ -92,7 +92,7 @@ The server has a static IP, 192.168.50.30, with the gateway at .1, DNS pointing 
 
 ### SSH, apt, users and permissions
 
-I installed OpenSSH during setup and checked the server's host key fingerprint on the first connection. After that I did all the work over SSH from my PC.
+I installed OpenSSH during setup and accepted the server's host key fingerprint on the first connection. After that I did all the work over SSH from my PC.
 [12a](2-Ubuntu/12a-ssh-host-key-fingerprint.png) · [12c](2-Ubuntu/12c-ssh-login-success.png)
 
 Updates: `apt update`, `apt upgrade`, and a check of `/var/run/reboot-required` ([13](2-Ubuntu/13-apt-upgrade-no-reboot.png)).
